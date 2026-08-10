@@ -16,7 +16,7 @@ A private, mobile-friendly family recipe book with OCR scanning, optional AI str
 ### 1. Install dependencies
 
 ```powershell
-cd mums-recipe-book
+cd anne-seows-recipe-book
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
@@ -62,9 +62,12 @@ On first run, if no users exist, the administrator account is created from `ADMI
 | `ADMIN_INITIAL_PASSWORD` | First deploy only | Temporary password for first admin |
 | `OCR_API_KEY` | For scanning | OCR.space API key |
 | `AI_API_KEY` | Optional | OpenAI key for AI structuring |
-| `DATABASE_URL` | Production | PostgreSQL connection string |
+| `DATABASE_URL` | Production | Supabase PostgreSQL connection string |
+| `SUPABASE_URL` | Production storage | Your Supabase project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Production storage | Server-side storage key (keep secret) |
+| `SUPABASE_STORAGE_BUCKET` | Production storage | Bucket name, e.g. `recipe-images` |
 | `FLASK_ENV=production` | Production | Enables secure cookies and CSP |
-| `STORAGE_BACKEND` | Optional | `local` (default) |
+| `STORAGE_BACKEND` | Optional | `local` (dev) or `supabase` (production) |
 
 Never commit `.env`.
 
@@ -72,81 +75,32 @@ Never commit `.env`.
 
 **Local development:** SQLite at `instance/recipes.db`
 
-**Production:** PostgreSQL via `DATABASE_URL`
-
-### Migrate an existing database
-
-If you already have recipes from V1–V3:
-
-```powershell
-$env:FLASK_APP = "app:app"
-.venv\Scripts\flask.exe db init
-.venv\Scripts\flask.exe db migrate -m "V4 users and security"
-.venv\Scripts\flask.exe db upgrade
-```
-
-Existing recipe rows are preserved. New tables (`users`, `audit_logs`) and columns are added without deleting recipe data.
-
-The app also runs a small legacy migration on startup for older SQLite files missing OCR/AI columns.
-
-## Authentication
-
-- **Flask-Login** for sessions
-- **Flask-WTF** for CSRF protection on forms
-- Passwords hashed with Werkzeug (scrypt)
-- Roles: `admin` and `family_user`
-- No public sign-up — administrators add family members at `/admin/users`
-
-## Scan workflow
-
-```text
-Upload photo → OCR → Review text → (optional) AI structure → Review fields → Save draft → Edit → Save
-```
-
-OCR provider: [OCR.space](https://ocr.space/ocrapi)  
-AI provider: OpenAI (`gpt-4o-mini`) — optional
-
-API keys stay on the server only.
+**Production:** Supabase PostgreSQL via `DATABASE_URL`
 
 ## File storage
 
 Recipe images are stored privately:
 
-- **Development:** `uploads/` (not web-accessible)
-- **Production:** same local folder on Render for V4; storage is abstracted in `services/storage_service.py` for future S3 support
+- **Development:** `uploads/` folder (`STORAGE_BACKEND=local`)
+- **Production:** Supabase Storage private bucket (`STORAGE_BACKEND=supabase`)
 
-Images are served only through `/recipes/<id>/image` after login.
+Images are never public. They are served only through `/recipes/<id>/image` after login.
 
-## Production deployment (Render)
+---
 
-[Render](https://render.com) is a straightforward choice for a small Flask app.
+## Production deployment (Render + Supabase)
 
-### Steps
+**Full step-by-step guide:** see [DEPLOY_RENDER.md](DEPLOY_RENDER.md)
 
-1. Push this project to a private GitHub repository.
-2. Create a **Web Service** on Render connected to the repo.
-3. Settings:
-   - **Build command:** `pip install -r requirements.txt`
-   - **Start command:** `gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120`
-4. Add a **PostgreSQL** database on Render and copy its **Internal Database URL** to `DATABASE_URL`.
-5. Set environment variables in Render:
-   - `SECRET_KEY`
-   - `FLASK_ENV=production`
-   - `ADMIN_EMAIL`
-   - `ADMIN_INITIAL_PASSWORD`
-   - `OCR_API_KEY`
-   - `AI_API_KEY` (optional)
-   - `DATABASE_URL`
-6. Deploy. HTTPS is provided automatically by Render.
-7. Log in as administrator and change your password under **Account**.
-8. Add family members under **Users**.
+Quick summary:
 
-### Important for production
+- **Render** — free web service runs `gunicorn wsgi:app`
+- **Supabase** — PostgreSQL (`DATABASE_URL`) + private Storage (`STORAGE_BACKEND=supabase`)
+- **Config file** — `render.yaml` in repo root for Blueprint deploy
 
-- Use HTTPS only (Render handles this)
-- Change the administrator password immediately after first login
-- Remove or rotate `ADMIN_INITIAL_PASSWORD` from Render env vars after setup if desired
-- Back up both the PostgreSQL database and uploaded images
+```text
+GitHub → Render (Flask/Gunicorn) → Supabase (database + photos)
+```
 
 ## Adding family members
 
@@ -175,8 +129,39 @@ Copy-Item -Recurse uploads "$env:USERPROFILE\recipe-backups\uploads-$date"
 
 ### Production backup
 
-- Export PostgreSQL regularly from Render or your host's backup tools
-- Copy `uploads/` to cloud storage if using local disk on the server
+- Use Supabase dashboard backups for PostgreSQL and Storage
+- Or export via `pg_dump` and download storage objects periodically
+
+## Migrate an existing database
+
+If you already have recipes from V1–V3:
+
+```powershell
+$env:FLASK_APP = "app:app"
+.venv\Scripts\flask.exe db migrate -m "V4 users and security"
+.venv\Scripts\flask.exe db upgrade
+```
+
+Existing recipe rows are preserved when upgrading.
+
+## Authentication
+
+- **Flask-Login** for sessions (not Supabase Auth — keeps the app self-contained)
+- **Flask-WTF** for CSRF protection on forms
+- Passwords hashed with Werkzeug (scrypt)
+- Roles: `admin` and `family_user`
+- No public sign-up — administrators add family members at `/admin/users`
+
+## Scan workflow
+
+```text
+Upload photo → OCR → Review text → (optional) AI structure → Review fields → Save draft → Edit → Save
+```
+
+OCR provider: [OCR.space](https://ocr.space/ocrapi)  
+AI provider: OpenAI (`gpt-4o-mini`) — optional
+
+API keys stay on the server only.
 
 ## Running tests
 
@@ -200,13 +185,13 @@ Technical details are logged in the terminal where the app runs.
 
 - No email-based password reset yet — administrators reset passwords manually
 - Rate limiting is basic (sufficient for a small family group)
-- Local disk storage on Render may be ephemeral — plan backups; consider S3 in a future version
+- Supabase Storage bucket must stay **private** — never add public read policies
 - AI/OCR accuracy depends on photo quality and external APIs
 
 ## Project structure
 
 ```text
-mums-recipe-book/
+anne-seows-recipe-book/
 ├── app.py                 ← routes and app factory
 ├── wsgi.py                ← Gunicorn entry point
 ├── extensions.py          ← Flask-Login, CSRF, Migrate, Limiter
@@ -214,6 +199,9 @@ mums-recipe-book/
 ├── models/                ← Recipe, User, AuditLog
 ├── services/              ← OCR, AI, storage, auth, audit
 ├── templates/             ← pages including login and admin
+├── render.yaml            ← Render Blueprint configuration
+├── runtime.txt            ← Python version for Render
+├── DEPLOY_RENDER.md       ← step-by-step Render + Supabase deploy guide
 ├── migrations/            ← Flask-Migrate (after flask db init)
 ├── uploads/               ← private recipe images
 └── instance/recipes.db    ← local SQLite database

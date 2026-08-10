@@ -1,0 +1,41 @@
+# Render deployment blueprint for Anne Seow's Recipe Book
+# https://render.com/docs/blueprint-spec
+#
+# Secrets (SECRET_KEY, DATABASE_URL, API keys, etc.) are NOT stored here.
+# Set them in the Render dashboard after connecting your GitHub repository.
+# See DEPLOY_RENDER.md for full instructions.
+
+services:
+  - type: web
+    name: anne-seows-recipe-book
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    healthCheckPath: /login
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.12.6
+      - key: STORAGE_BACKEND
+        value: supabase
+      - key: SUPABASE_STORAGE_BUCKET
+        value: recipe-images
+      - key: SECRET_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_INITIAL_PASSWORD
+        sync: false
+      - key: OCR_API_KEY
+        sync: false
+      - key: AI_API_KEY
+        sync: false
