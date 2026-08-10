@@ -12,9 +12,13 @@ def configure_database(app):
 
     database_url = os.environ.get("DATABASE_URL")
     if database_url:
-        # Render/Heroku-style postgres URLs often use postgres://
+        # Supabase/Render-style postgres URLs may use postgres://
         if database_url.startswith("postgres://"):
             database_url = database_url.replace("postgres://", "postgresql://", 1)
+        # Supabase requires SSL for external connections
+        if "supabase.co" in database_url and "sslmode=" not in database_url:
+            separator = "&" if "?" in database_url else "?"
+            database_url = f"{database_url}{separator}sslmode=require"
         app.config["SQLALCHEMY_DATABASE_URI"] = database_url
     else:
         instance_path = app.instance_path

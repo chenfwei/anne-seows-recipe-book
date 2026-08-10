@@ -527,9 +527,9 @@ def register_routes(app):
             return redirect(url_for("scan_recipe"))
 
         session["scan_image_filename"] = image_filename
-        image_path = os.path.join(app.config["UPLOAD_FOLDER"], os.path.basename(image_filename))
         try:
-            extracted_text = extract_text_from_image(image_path)
+            image_bytes = get_storage().read_bytes(image_filename)
+            extracted_text = extract_text_from_image(image_bytes=image_bytes)
         except OCRError as exc:
             app.logger.error("OCR failed for %s: %s", image_filename, exc)
             log_action("ocr_failed", os.path.basename(image_filename))

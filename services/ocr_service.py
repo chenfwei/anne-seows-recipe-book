@@ -24,11 +24,11 @@ class OCRConfigError(OCRError):
     """Raised when the OCR API key is missing or invalid."""
 
 
-def extract_text_from_image(image_path: str) -> str:
+def extract_text_from_image(image_path: str | None = None, image_bytes: bytes | None = None) -> str:
     """
-    Send an image file to the OCR API and return extracted plain text.
+    Send an image to the OCR API and return extracted plain text.
 
-    Reads the API key from the OCR_SPACE_API_KEY environment variable.
+    Provide either image_path (local file) or image_bytes (cloud storage).
     """
     api_key = (
         os.environ.get("OCR_API_KEY", "").strip()
@@ -39,16 +39,24 @@ def extract_text_from_image(image_path: str) -> str:
             "OCR is not configured. Set OCR_API_KEY in your .env file."
         )
 
-    if not os.path.isfile(image_path):
-        raise OCRError("The image file could not be found.")
+    if image_bytes is None:
+        if not image_path or not os.path.isfile(image_path):
+            raise OCRError("The image file could not be found.")
+        logger.info("Sending image to OCR API: %s", os.path.basename(image_path))
+        file_payload = open(image_path, "rb")
+        should_close = True
+    else:
+        logger.info("Sending image bytes to OCR API (%d bytes)", len(image_bytes))
+        from io import BytesIO
 
-    logger.info("Sending image to OCR API: %s", os.path.basename(image_path))
+        file_payload = BytesIO(image_bytes)
+        should_close = False
 
     try:
-        with open(image_path, "rb") as image_file:
+        try:
             response = requests.post(
                 OCR_API_URL,
-                files={"filename": image_file},
+                files={"filename": ("recipe.jpg", file_payload)},
                 data={
                     "apikey": api_key,
                     "language": "eng",
@@ -59,17 +67,20 @@ def extract_text_from_image(image_path: str) -> str:
                 },
                 timeout=OCR_TIMEOUT_SECONDS,
             )
-    except requests.ConnectionError as exc:
-        logger.error("OCR network error: %s", exc)
-        raise OCRError(
-            "Could not reach the OCR service. Check your internet connection and try again."
-        ) from exc
-    except requests.Timeout as exc:
-        logger.error("OCR request timed out: %s", exc)
-        raise OCRError("OCR processing took too long. Please try again.") from exc
-    except requests.RequestException as exc:
-        logger.error("OCR request failed: %s", exc)
-        raise OCRError("OCR service is temporarily unavailable. Please try again.") from exc
+        except requests.ConnectionError as exc:
+            logger.error("OCR network error: %s", exc)
+            raise OCRError(
+                "Could not reach the OCR service. Check your internet connection and try again."
+            ) from exc
+        except requests.Timeout as exc:
+            logger.error("OCR request timed out: %s", exc)
+            raise OCRError("OCR processing took too long. Please try again.") from exc
+        except requests.RequestException as exc:
+            logger.error("OCR request failed: %s", exc)
+            raise OCRError("OCR service is temporarily unavailable. Please try again.") from exc
+    finally:
+        if should_close:
+            file_payload.close()
 
     if response.status_code == 401:
         logger.error("OCR API returned 401 — invalid API key")
