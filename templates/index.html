@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Recipes{% endblock %}
+
+{% block content %}
+<section class="library">
+    <div class="page-header">
+        <h1>Anne Seow's Recipe Book</h1>
+        <p class="page-subtitle">Family recipes, searchable and ready for the kitchen.</p>
+    </div>
+
+    <form class="library-controls" id="search-form" method="get" action="{{ url_for('index') }}">
+        <div class="control-row">
+            <label for="search-input" class="visually-hidden">Search recipes</label>
+            <input
+                type="search"
+                id="search-input"
+                name="q"
+                value="{{ current_search }}"
+                placeholder="Search name, ingredients, notes…"
+                autocomplete="off"
+            >
+        </div>
+
+        <div class="control-row control-row--split">
+            <div class="control-group">
+                <label for="category-filter">Category</label>
+                <select id="category-filter" name="category">
+                    <option value="All"{% if current_category == 'All' %} selected{% endif %}>All</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat }}"{% if current_category == cat %} selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="control-actions">
+                <a href="{{ url_for('scan_recipe') }}" class="btn btn-secondary">Scan Recipe</a>
+                <a href="{{ url_for('add_recipe') }}" class="btn btn-primary">Add Recipe</a>
+            </div>
+        </div>
+    </form>
+
+    <div id="recipe-results">
+        {% if recipes %}
+            <p class="results-count">{{ recipes|length }} recipe{% if recipes|length != 1 %}s{% endif %} found</p>
+            <div class="recipe-grid">
+                {% for recipe in recipes %}
+                    <article class="recipe-card">
+                        <a href="{{ url_for('view_recipe', recipe_id=recipe.id) }}" class="recipe-card-link">
+                            {% if recipe.original_image_filename %}
+                                <div class="recipe-card-image">
+                                    <img
+                                        src="{{ url_for('recipe_image', recipe_id=recipe.id) }}"
+                                        alt="Photo of {{ recipe.name }}"
+                                        loading="lazy"
+                                    >
+                                </div>
+                            {% else %}
+                                <div class="recipe-card-image recipe-card-image--placeholder">
+                                    <span>No photo</span>
+                                </div>
+                            {% endif %}
+                            <div class="recipe-card-body">
+                                <span class="recipe-card-category">{{ recipe.category }}</span>
+                                <h2 class="recipe-card-title">{{ recipe.name }}</h2>
+                                {% if recipe.description %}
+                                    <p class="recipe-card-desc">{{ recipe.description[:120] }}{% if recipe.description|length > 120 %}…{% endif %}</p>
+                                {% endif %}
+                                <span class="recipe-card-cta">View recipe →</span>
+                            </div>
+                        </a>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                {% if has_active_filters and total_recipes > 0 %}
+                    <p>No recipes match your search. Try different words or clear the filters.</p>
+                {% else %}
+                    <p>No recipes yet. Add Mum's first recipe.</p>
+                {% endif %}
+                <a href="{{ url_for('add_recipe') }}" class="btn btn-primary">Add Recipe</a>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

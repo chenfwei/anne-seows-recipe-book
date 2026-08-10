@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Review AI Structure{% endblock %}
+
+{% block content %}
+<section class="scan-review-page">
+    <div class="page-header">
+        <h1>Review AI Structure</h1>
+        <p class="page-subtitle">Check the suggested fields carefully before creating your recipe draft.</p>
+    </div>
+
+    <div class="scan-review-layout">
+        <section class="scan-review-image-section">
+            <h2 class="section-label">Original image</h2>
+            <img src="{{ url_for('scan_preview_image') }}" alt="Uploaded recipe photograph" class="scan-review-image">
+        </section>
+
+        <form class="recipe-form" method="post" action="{{ url_for('scan_create_draft') }}">
+            {% include "partials/csrf.html" %}
+            <input type="hidden" name="use_ai" value="1">
+            <input type="hidden" name="extracted_text" value="{{ extracted_text }}">
+
+            <div class="form-group">
+                <label for="name">Recipe name</label>
+                <input type="text" id="name" name="name" value="{{ structured.name }}" maxlength="200" required>
+            </div>
+
+            <div class="form-group">
+                <label for="category">Category</label>
+                <select id="category" name="category">
+                    {% for cat in ['Chicken','Beef','Pork','Seafood','Vegetables','Soup','Rice & Noodles','Desserts','Baking','Other'] %}
+                        <option value="{{ cat }}"{% if cat == 'Other' %} selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="description">Description</label>
+                <textarea id="description" name="description" rows="2">{{ structured.description }}</textarea>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="servings">Servings</label>
+                    <input type="text" id="servings" name="servings" value="{{ structured.servings }}">
+                </div>
+                <div class="form-group">
+                    <label for="prep_time">Prep time</label>
+                    <input type="text" id="prep_time" name="prep_time" value="{{ structured.prep_time }}">
+                </div>
+                <div class="form-group">
+                    <label for="cooking_time">Cooking time</label>
+                    <input type="text" id="cooking_time" name="cooking_time" value="{{ structured.cooking_time }}">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="ingredients">Ingredients</label>
+                <textarea id="ingredients" name="ingredients" rows="8">{{ structured.ingredients }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="instructions">Instructions</label>
+                <textarea id="instructions" name="instructions" rows="10">{{ structured.instructions }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="notes">Notes</label>
+                <textarea id="notes" name="notes" rows="3">{{ structured.notes }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="tags">Tags</label>
+                <input type="text" id="tags" name="tags" value="{{ structured.tags or 'scanned' }}">
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Create Recipe Draft</button>
+                <a href="{{ url_for('scan_recipe') }}" class="btn btn-ghost">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

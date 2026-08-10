@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Review Scan{% endblock %}
+
+{% block content %}
+<section class="scan-review-page">
+    <div class="page-header">
+        <h1>Review Extracted Text</h1>
+        {% if ocr_status == 'complete' %}
+            <p class="page-subtitle scan-status-label scan-status-label--success">OCR complete — correct any errors below before saving.</p>
+        {% elif ocr_status == 'failed' %}
+            <p class="page-subtitle scan-status-label scan-status-label--error">OCR failed — your photo is kept. You can retry or edit the text manually.</p>
+        {% endif %}
+    </div>
+
+    <div class="scan-review-layout">
+        <section class="scan-review-image-section">
+            <h2 class="section-label">Original image</h2>
+            <img
+                src="{{ url_for('scan_preview_image') }}"
+                alt="Uploaded recipe photograph"
+                class="scan-review-image"
+            >
+        </section>
+
+        <form class="scan-review-form recipe-form" method="post" action="{{ url_for('scan_create_draft') }}">
+            {% include "partials/csrf.html" %}
+            <div class="form-group">
+                <label for="extracted_text">Extracted text</label>
+                <textarea
+                    id="extracted_text"
+                    name="extracted_text"
+                    rows="18"
+                    placeholder="OCR text will appear here. You can type or paste recipe text manually if OCR failed."
+                    required
+                >{{ extracted_text }}</textarea>
+                <p class="field-hint">Correct any OCR mistakes. This text will be used to create your recipe draft.</p>
+            </div>
+
+            {% if ocr_error %}
+                <div class="flash flash--error">{{ ocr_error }}</div>
+            {% endif %}
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Use This Text</button>
+                <a href="{{ url_for('scan_recipe', restart=1) }}" class="btn btn-secondary">Scan Again</a>
+                <a href="{{ url_for('index') }}" class="btn btn-ghost">Cancel</a>
+            </div>
+        </form>
+
+        {% if ocr_status == 'complete' and extracted_text %}
+            <form class="scan-review-form recipe-form" method="post" action="{{ url_for('scan_structure') }}">
+                {% include "partials/csrf.html" %}
+                <input type="hidden" name="extracted_text" value="{{ extracted_text }}">
+                <p class="field-hint">Optional: use AI to suggest structured ingredients and instructions. You will review everything before saving.</p>
+                <button type="submit" class="btn btn-secondary">Structure with AI</button>
+            </form>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

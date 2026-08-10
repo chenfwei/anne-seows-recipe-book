@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}{{ recipe.name }}{% endblock %}
+
+{% block content %}
+<article class="recipe-detail">
+    <header class="recipe-detail-header">
+        <span class="recipe-badge">{{ recipe.category }}</span>
+        <h1>{{ recipe.name }}</h1>
+        {% if recipe.description %}
+            <p class="recipe-lead">{{ recipe.description }}</p>
+        {% endif %}
+    </header>
+
+    {% if recipe.ingredients %}
+        <section class="recipe-section">
+            <h2>Ingredients</h2>
+            <div class="text-block ingredients-block">{{ recipe.ingredients }}</div>
+        </section>
+    {% endif %}
+
+    {% if recipe.instructions %}
+        <section class="recipe-section">
+            <h2>Instructions</h2>
+            <div class="text-block instructions-block">{{ recipe.instructions }}</div>
+        </section>
+    {% endif %}
+
+    {% set has_meta = recipe.servings or recipe.prep_time or recipe.cooking_time %}
+    {% if has_meta %}
+        <section class="recipe-meta" aria-label="Recipe information">
+            <h2 class="section-label">Recipe information</h2>
+            <dl class="meta-list">
+                {% if recipe.servings %}
+                    <div class="meta-item">
+                        <dt>Servings</dt>
+                        <dd>{{ recipe.servings }}</dd>
+                    </div>
+                {% endif %}
+                {% if recipe.prep_time %}
+                    <div class="meta-item">
+                        <dt>Prep time</dt>
+                        <dd>{{ recipe.prep_time }}</dd>
+                    </div>
+                {% endif %}
+                {% if recipe.cooking_time %}
+                    <div class="meta-item">
+                        <dt>Cooking time</dt>
+                        <dd>{{ recipe.cooking_time }}</dd>
+                    </div>
+                {% endif %}
+            </dl>
+        </section>
+    {% endif %}
+
+    {% if recipe.notes %}
+        <section class="recipe-section">
+            <h2>Notes</h2>
+            <div class="text-block notes-block">{{ recipe.notes }}</div>
+        </section>
+    {% endif %}
+
+    {% if recipe.tags %}
+        <section class="recipe-section recipe-tags">
+            <h2 class="section-label">Tags</h2>
+            <p>{{ recipe.tags }}</p>
+        </section>
+    {% endif %}
+
+    {% if recipe.original_image_filename %}
+        <section class="recipe-section original-recipe">
+            <h2>Original Recipe</h2>
+            <p class="section-hint">Tap the image to view it larger. This preserves Mum's handwritten or printed recipe.</p>
+            <button type="button" class="original-image-btn" id="open-image-modal" aria-label="View original recipe image full size">
+                <img
+                    src="{{ url_for('recipe_image', recipe_id=recipe.id) }}"
+                    alt="Original recipe photograph for {{ recipe.name }}"
+                    class="original-image"
+                >
+            </button>
+        </section>
+
+        <div class="image-modal" id="image-modal" hidden aria-hidden="true">
+            <div class="image-modal-backdrop" id="image-modal-backdrop"></div>
+            <div class="image-modal-content" role="dialog" aria-modal="true" aria-label="Original recipe image">
+                <button type="button" class="image-modal-close" id="close-image-modal" aria-label="Close">&times;</button>
+                <img
+                    src="{{ url_for('recipe_image', recipe_id=recipe.id) }}"
+                    alt="Original recipe photograph for {{ recipe.name }}"
+                    class="image-modal-img"
+                >
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="recipe-actions">
+        <a href="{{ url_for('edit_recipe', recipe_id=recipe.id) }}" class="btn btn-secondary">Edit recipe</a>
+        <form method="post" action="{{ url_for('delete_recipe', recipe_id=recipe.id) }}" class="inline-form" onsubmit="return confirm('Delete this recipe permanently? This cannot be undone.');">
+            {% include "partials/csrf.html" %}
+            <button type="submit" class="btn btn-danger">Delete recipe</button>
+        </form>
+        <a href="{{ url_for('index') }}" class="btn btn-ghost">Back to recipes</a>
+    </div>
+</article>
+{% endblock %}

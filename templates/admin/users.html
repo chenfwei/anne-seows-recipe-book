@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Users{% endblock %}
+
+{% block content %}
+<section class="admin-page">
+    <div class="page-header">
+        <h1>Family members</h1>
+        <p class="page-subtitle">Add or manage authorised users. There is no public registration.</p>
+    </div>
+
+    <section class="recipe-form admin-section">
+        <h2 class="section-label">Add family member</h2>
+        <form method="post" action="{{ url_for('admin_create_user') }}" novalidate>
+            {{ create_form.hidden_tag() }}
+            <div class="form-group">
+                <label for="email">Email</label>
+                {{ create_form.email(id="email", autocomplete="off") }}
+            </div>
+            <div class="form-group">
+                <label for="password">Temporary password</label>
+                {{ create_form.password(id="password", autocomplete="new-password") }}
+            </div>
+            <div class="form-group">
+                <label for="role">Role</label>
+                {{ create_form.role(id="role") }}
+            </div>
+            <div class="form-actions">
+                {{ create_form.submit(class_="btn btn-primary") }}
+            </div>
+        </form>
+    </section>
+
+    <section class="admin-section">
+        <h2 class="section-label">Authorised users</h2>
+        <div class="admin-user-list">
+            {% for user in users %}
+                <article class="admin-user-card">
+                    <div>
+                        <strong>{{ user.email }}</strong>
+                        <p class="admin-user-meta">
+                            {{ user.role.replace('_', ' ') | title }}
+                            · {{ 'Active' if user.is_active else 'Disabled' }}
+                            · Joined {{ user.created_at.strftime('%d %b %Y') if user.created_at else '—' }}
+                        </p>
+                    </div>
+                    <div class="admin-user-actions">
+                        {% if user.id != current_user.id %}
+                            <form method="post" action="{{ url_for('admin_toggle_user', user_id=user.id) }}">
+                                {% include "partials/csrf.html" %}
+                                <button type="submit" class="btn btn-secondary">
+                                    {{ 'Re-enable' if not user.is_active else 'Disable' }}
+                                </button>
+                            </form>
+                        {% endif %}
+                        <a href="{{ url_for('admin_reset_password', user_id=user.id) }}" class="btn btn-ghost">Reset password</a>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    </section>
+</section>
+{% endblock %}

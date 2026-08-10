@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Not Found{% endblock %}
+
+{% block content %}
+<section class="error-page">
+    <h1>Recipe not found</h1>
+    <p>That recipe may have been deleted, or the link is incorrect.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary">Back to recipes</a>
+</section>
+{% endblock %}

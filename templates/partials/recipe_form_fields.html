@@ -1,0 +1,75 @@
+{# Shared form fields for add and edit recipe pages. Expects: categories, form #}
+
+<div class="form-group">
+    <label for="name">Recipe name <span class="required">*</span></label>
+    <input
+        type="text"
+        id="name"
+        name="name"
+        value="{{ form.get('name', '') }}"
+        required
+        maxlength="200"
+        autocomplete="off"
+    >
+</div>
+
+<div class="form-group">
+    <label for="category">Category</label>
+    <select id="category" name="category" required>
+        {% for cat in categories %}
+            <option value="{{ cat }}"{% if form.get('category', 'Other') == cat %} selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+    </select>
+</div>
+
+<div class="form-group">
+    <label for="description">Description</label>
+    <textarea id="description" name="description" rows="2">{{ form.get('description', '') }}</textarea>
+</div>
+
+<div class="form-row">
+    <div class="form-group">
+        <label for="servings">Servings</label>
+        <input type="text" id="servings" name="servings" value="{{ form.get('servings', '') }}" placeholder="e.g. 4">
+    </div>
+    <div class="form-group">
+        <label for="prep_time">Prep time</label>
+        <input type="text" id="prep_time" name="prep_time" value="{{ form.get('prep_time', '') }}" placeholder="e.g. 15 minutes">
+    </div>
+    <div class="form-group">
+        <label for="cooking_time">Cooking time</label>
+        <input type="text" id="cooking_time" name="cooking_time" value="{{ form.get('cooking_time', '') }}" placeholder="e.g. 30 minutes">
+    </div>
+</div>
+
+<div class="form-group">
+    <label for="ingredients">Ingredients</label>
+    <textarea id="ingredients" name="ingredients" rows="8" placeholder="One ingredient per line&#10;2 chicken thighs&#10;1 tbsp soy sauce">{{ form.get('ingredients', '') }}</textarea>
+</div>
+
+<div class="form-group">
+    <label for="instructions">Instructions</label>
+    <textarea id="instructions" name="instructions" rows="10" placeholder="Step-by-step instructions">{{ form.get('instructions', '') }}</textarea>
+</div>
+
+<div class="form-group">
+    <label for="notes">Notes</label>
+    <textarea id="notes" name="notes" rows="3">{{ form.get('notes', '') }}</textarea>
+</div>
+
+<div class="form-group">
+    <label for="tags">Tags</label>
+    <input type="text" id="tags" name="tags" value="{{ form.get('tags', '') }}" placeholder="family favourite, spicy, quick">
+</div>
+
+<div class="form-group">
+    <label for="original_image">Original recipe photo</label>
+    <input
+        type="file"
+        id="original_image"
+        name="original_image"
+        accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+        capture="environment"
+    >
+    <p class="field-hint">JPG, PNG, or WEBP up to 10 MB. Use your phone camera or photo library.</p>
+</div>

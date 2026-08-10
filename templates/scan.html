@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Scan Recipe{% endblock %}
+
+{% block content %}
+<section class="scan-page">
+    <div class="page-header">
+        <h1>Scan Recipe</h1>
+        <p class="page-subtitle">Photograph or upload a hardcopy recipe page. We'll extract the text for you to review.</p>
+    </div>
+
+    <form
+        class="scan-form recipe-form"
+        id="scan-form"
+        method="post"
+        action="{{ url_for('scan_process') }}"
+        enctype="multipart/form-data"
+        novalidate
+    >
+        {% include "partials/csrf.html" %}
+        <div class="form-group">
+            <label for="scan_image">Recipe photograph</label>
+            <input
+                type="file"
+                id="scan_image"
+                name="scan_image"
+                accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                capture="environment"
+                required
+            >
+            <p class="field-hint">JPG, PNG, or WEBP up to 10 MB. Use your phone camera or photo library.</p>
+        </div>
+
+        <div class="scan-preview" id="scan-preview" hidden>
+            <p class="section-label">Preview</p>
+            <img id="scan-preview-img" alt="Selected recipe photograph preview">
+        </div>
+
+        <div class="scan-status" id="scan-status" hidden role="status" aria-live="polite">
+            <div class="scan-status-spinner" aria-hidden="true"></div>
+            <p id="scan-status-text">Uploading…</p>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-scan" id="scan-submit">Scan Recipe</button>
+            <a href="{{ url_for('index') }}" class="btn btn-ghost">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/scan.js') }}"></script>
+{% endblock %}
